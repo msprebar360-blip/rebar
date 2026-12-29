@@ -461,7 +461,7 @@ async function sync(){if(running||!token||$('#d').open)return;running=true;
  try{S=S||await tx('kv','readonly',s=>s.get('sync'))||{rev:0,base:{},files:{}};
   const sent=records(),changes=[];
   if(S.role!='view'){for(const k in sent)if(sent[k]!==S.base[k])changes.push({k,j:sent[k]});for(const k in S.base)if(!(k in sent))changes.push({k,j:null})}
-  say('Syncing…');const r=await api({a:'sync',since:S.rev,changes});S.role=r.role;
+  say('Syncing…');const r=await api({a:'sync',since:S.rev,changes});S.role=r.role;S.sheet=r.sheet||'';who=r.name||r.me||'';admin=r.role=='admin';menu();say('Syncing…');
   const edit=r.role!='view';if(edit)changes.forEach(c=>{if(c.j===null)delete S.base[c.k];else S.base[c.k]=c.j});
   const now=records();let changed=false;
   for(const {k,j} of r.rows){if(now[k]===sent[k]&&(now[k]??null)!==j){apply(k,j);changed=true}if(j===null)delete S.base[k];else S.base[k]=j}
@@ -480,6 +480,12 @@ async function sync(){if(running||!token||$('#d').open)return;running=true;
   else say('Not synced, will retry')}
  running=false}
 window.syncNow=sync;
+/* admin entries in the left menu; draw() rebuilds the menu, so add them again each time */
+function menu(){const n=document.getElementById('n');if(!n||!admin||n.querySelector('#mu'))return;const before=n.querySelector('.hist');
+ const add=(id,text,go)=>{const b=document.createElement('button');b.id=id;b.textContent=text;b.onclick=go;n.insertBefore(b,before)};
+ add('mu','Users',()=>panel());
+ add('mg','Google Sheet',()=>{if(S&&S.sheet)open(S.sheet,'_blank');else alert('Update Code.gs in Apps Script and deploy a new version, then try again after the next sync.')})}
+new MutationObserver(menu).observe(document.getElementById('n'),{childList:true});
 async function panel(msg){let list;try{list=(await api({a:'users'})).users}catch(e){alert(e.message);return}
  const opt=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${x}</option>`).join(''),roles=['view','edit','admin'],states=['pending','approved','blocked'],
  ago=t=>!t?'never':Date.now()-t<12e4?'<b style="color:#0a8a3a">working now</b>':new Date(t).toLocaleString('en-GB');
